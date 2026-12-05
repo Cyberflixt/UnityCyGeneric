@@ -178,6 +178,8 @@ public class Sounds : MonoBehaviour
     /// </summary>
     public static AudioSource PlayAudioFlat(SoundsType ty, string audioName, float volume = 1, float randomPitch = 0){
         AudioClip audioClip = GetAudioClip(audioName);
+        if (audioClip == null)
+            return null;
         return PlayAudioFlat(ty, audioClip, volume, randomPitch);
     }
 

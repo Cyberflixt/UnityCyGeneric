@@ -14,7 +14,9 @@ public class UiNavigationHandler : MonoBehaviour
     {
         if (node)
         {
-            if (currentNode != null)
+            if (currentNode == node) // Already selected
+                return;
+            if (currentNode != null) // Deselect previous
                 currentNode.Deselected();
             currentNode = node;
             nodeHistory.Push(node);
@@ -78,16 +80,6 @@ public class UiNavigationHandler : MonoBehaviour
         }
     }
 
-    public static void SaveCheckpoint(string key)
-    {
-        checkpoints[key] = currentNode;
-    }
-
-    public static void LoadCheckpoint(string key)
-    {
-        NavigateUndoUntil(checkpoints[key]);
-    }
-
     private void Start()
     {
         InputExt.actions["Move"].performed += OnMoveChanged;
@@ -97,28 +89,42 @@ public class UiNavigationHandler : MonoBehaviour
     {
         InputExt.ReadyCallback(() =>
         {
-            InputExt.actions["Interact"].started += OnInteractStarted;
+            InputExt.actions["UiNext"].started += OnUiNextStarted;
+            InputExt.actions["UiPrevious"].started += OnUiPreviousStart;
         });
     }
 
     private void OnDisable()
     {
-        InputExt.actions["Interact"].started -= OnInteractStarted;
+        InputExt.actions["UiNext"].started -= OnUiNextStarted;
+        InputExt.actions["UiPrevious"].started -= OnUiPreviousStart;
     }
 
-    private void OnInteractStarted(InputAction.CallbackContext context)
+    private void OnUiNextStarted(InputAction.CallbackContext context)
     {
-        if (currentNode != null)
+        if (currentNode != null && !UiNavigationInteractInputField.focused)
         {
-            if (currentNode.TryGetComponent(out UiNavigationInteractEvent interaction))
+            UiNavigationInteractBase[] interactions = currentNode.GetComponents<UiNavigationInteractBase>();
+            foreach (UiNavigationInteractBase interaction in interactions)
             {
                 interaction.Interact();
             }
         }
     }
 
+    private void OnUiPreviousStart(InputAction.CallbackContext context)
+    {
+        if (currentNode != null && !UiNavigationInteractInputField.focused)
+        {
+            PopState();
+        }
+    }
+
     private void OnMoveChanged(InputAction.CallbackContext context)
     {
+        if (UiNavigationInteractInputField.focused)
+            return;
+
         while (currentNode == null && nodeHistory.Count > 0)
         {
             NavigateUndo();
@@ -171,5 +177,73 @@ public class UiNavigationHandler : MonoBehaviour
                 NavigateTo(bestNeighbor);
             }
         }
+    }
+
+
+    // ========== State Stack ========== //
+
+
+    private static Stack<(string, UiNavigationNode)> navigationStack = new();
+    public static void PushState(string key)
+    {
+        if (currentNode == null)
+            return;
+
+        // Search from top to bottom to see if the key exists
+        int popsNeeded = 0;
+        bool found = false;
+
+        foreach (var item in navigationStack)
+        {
+            if (item.Item1 == key)
+            {
+                found = true;
+                break;
+            }
+            popsNeeded++;
+        }
+
+        // If state already exists, cut the stack after that state
+        if (found)
+        {
+            while (popsNeeded-- > 0)
+            {
+                navigationStack.Pop();
+            }
+            return;
+        }
+
+        // Otherwise, add node to the stack
+        navigationStack.Push((key, currentNode));
+    }
+
+    public static void PushState()
+    {
+        if (currentNode == null)
+            return;
+        PushState(currentNode.GetInstanceID().ToString());
+    }
+
+    public static void PopState()
+    {
+        if (navigationStack.Count > 0)
+        {
+            UiNavigationNode node = navigationStack.Pop().Item2;
+            NavigateUndoUntil(node);
+        }
+    }
+
+
+    // ========== State Checkpoints ========== //
+
+
+    public static void SaveCheckpoint(string key)
+    {
+        checkpoints[key] = currentNode;
+    }
+
+    public static void LoadCheckpoint(string key)
+    {
+        NavigateUndoUntil(checkpoints[key]);
     }
 }

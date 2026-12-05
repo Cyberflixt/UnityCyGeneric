@@ -76,12 +76,12 @@ public class UiGridLayoutAdvanced : LayoutGroup
         float parentWidth = rectTransform.rect.width;
         float parentHeight = rectTransform.rect.height;
 
-        float w = m_cellWidth.px + 
-                 (m_cellWidth.xPercentage / 100f * parentWidth) + 
+        float w = m_cellWidth.px +
+                 (m_cellWidth.xPercentage / 100f * parentWidth) +
                  (m_cellWidth.yPercentage / 100f * parentHeight);
 
-        float h = m_cellHeight.px + 
-                 (m_cellHeight.xPercentage / 100f * parentWidth) + 
+        float h = m_cellHeight.px +
+                 (m_cellHeight.xPercentage / 100f * parentWidth) +
                  (m_cellHeight.yPercentage / 100f * parentHeight);
 
         return new Vector2(Mathf.Max(0, w), Mathf.Max(0, h));
@@ -147,7 +147,7 @@ public class UiGridLayoutAdvanced : LayoutGroup
 
         return new Vector2Int(positionX, positionY);
     }
-
+    /*
     /// <summary>
     /// Returns the 0-indexed (column, row) coordinate of an active layout child by its index in rectChildren.
     /// Returns (-1, -1) if the index is out of bounds.
@@ -156,25 +156,45 @@ public class UiGridLayoutAdvanced : LayoutGroup
     {
         if (childIndex < 0 || childIndex >= rectChildren.Count)
             return new Vector2Int(-1, -1);
-
         // Ensure dimensions are accurate even if called before a layout rebuild completes
         Vector2 cellSize = GetCalculatedCellSize();
         CalculateGridDimensions(cellSize, out int actualColumns, out int actualRows);
 
         return CalculateCellCoordinate(childIndex, actualColumns, actualRows);
     }
-
+    */
     /// <summary>
     /// Returns the 0-indexed (column, row) coordinate of a specific RectTransform child.
     /// Returns (-1, -1) if the item is not an active layout child of this grid.
     /// </summary>
     public Vector2Int GetCellCoordinate(RectTransform item)
     {
+        return GetCellCoordinateRowsColumns(item, out int _, out int _);
+    }
+
+    public Vector2Int GetCellCoordinateRowsColumns(RectTransform item, out int actualColumns, out int actualRows)
+    {
+        actualColumns = -1;
+        actualRows = -1;
         if (item == null)
             return new Vector2Int(-1, -1);
 
-        int index = rectChildren.IndexOf(item);
-        return GetCellCoordinate(index);
+        int childIndex = rectChildren.IndexOf(item);
+
+        // Try to refresh children if it wasnt found
+        if (childIndex == -1)
+        {
+            CalculateLayoutInputHorizontal();
+            CalculateLayoutInputVertical();
+            childIndex = rectChildren.IndexOf(item);
+        }
+        if (childIndex == -1)
+            return new Vector2Int(-1, -1);
+
+        Vector2 cellSize = GetCalculatedCellSize();
+        CalculateGridDimensions(cellSize, out actualColumns, out actualRows);
+
+        return CalculateCellCoordinate(childIndex, actualColumns, actualRows);
     }
 
     /// <summary>

@@ -16,6 +16,7 @@ public class UiNavigationEvent : UiNavigationNodeNeighbors
         base.Selected();
         onSelected?.Invoke();
     }
+    
     public override void Deselected()
     {
         base.Deselected();

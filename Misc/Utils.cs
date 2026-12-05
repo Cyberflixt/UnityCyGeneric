@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 
 public static class Utils
 {
@@ -276,6 +277,37 @@ public static class Utils
 
             // Otherwise (null, WaitForSeconds, yield return null, etc.) - stop here.
             return;
+        }
+    }
+
+    public static void SetAlpha(this Image image, float alpha)
+    {
+        Color c = image.color;
+        c.a = alpha;
+        image.color = c;
+    }
+
+    public static void LerpAlpha(this Image image, float alpha, float t)
+    {
+        Color c = image.color;
+        c.a = Mathf.Lerp(c.a, alpha, t);
+        image.color = c;
+    }
+
+    public static void ClearAllChildrenUnparent(this Transform transform)
+    {
+        if (transform == null)
+            return;
+
+        for (int i = transform.childCount - 1; i >= 0; i--)
+        {
+            Transform child = transform.GetChild(i);
+            if (child == null)
+                continue;
+
+            child.gameObject.SetActive(false);
+            child.SetParent(null, false);
+            UnityEngine.Object.Destroy(child.gameObject);
         }
     }
 }

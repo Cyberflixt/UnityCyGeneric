@@ -1,13 +1,11 @@
-using System;
 using UnityEngine;
 using UnityEngine.Events;
-using UnityEngine.InputSystem;
 
-public class UiNavigationInteractEvent : MonoBehaviour
+public class UiNavigationInteractEvent : UiNavigationInteractBase
 {
     public UnityEvent onInteract;
 
-    public void Interact()
+    public override void Interact()
     {
         onInteract?.Invoke();
     }
