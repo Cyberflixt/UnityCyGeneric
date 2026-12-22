@@ -89,35 +89,37 @@ public class UiNavigationHandler : MonoBehaviour
     {
         InputExt.ReadyCallback(() =>
         {
-            InputExt.actions["UiNext"].started += OnUiNextStarted;
-            InputExt.actions["UiPrevious"].started += OnUiPreviousStart;
+            InputExt.actionOnce["UiNext"].started += OnUiNextStarted;
+            InputExt.actionOnce["UiPrevious"].started += OnUiPreviousStart;
         });
     }
 
     private void OnDisable()
     {
-        InputExt.actions["UiNext"].started -= OnUiNextStarted;
-        InputExt.actions["UiPrevious"].started -= OnUiPreviousStart;
+        InputExt.actionOnce["UiNext"].started -= OnUiNextStarted;
+        InputExt.actionOnce["UiPrevious"].started -= OnUiPreviousStart;
     }
 
-    private void OnUiNextStarted(InputAction.CallbackContext context)
+    private bool OnUiNextStarted(InputAction.CallbackContext context)
     {
         if (currentNode != null && !UiNavigationInteractInputField.focused)
         {
             UiNavigationInteractBase[] interactions = currentNode.GetComponents<UiNavigationInteractBase>();
             foreach (UiNavigationInteractBase interaction in interactions)
-            {
                 interaction.Interact();
-            }
+            return true;
         }
+        return false;
     }
 
-    private void OnUiPreviousStart(InputAction.CallbackContext context)
+    private bool OnUiPreviousStart(InputAction.CallbackContext context)
     {
         if (currentNode != null && !UiNavigationInteractInputField.focused)
         {
             PopState();
+            return true;
         }
+        return false;
     }
 
     private void OnMoveChanged(InputAction.CallbackContext context)

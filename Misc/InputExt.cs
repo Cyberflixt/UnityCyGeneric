@@ -4,10 +4,41 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+/// <summary>
+/// Return true on started to stop further propagation
+/// </summary>
+public class InputActionConnector
+{
+    public Func<InputAction.CallbackContext, bool> started;
+
+    public InputActionConnector(InputAction action)
+    {
+        action.started += OnStarted;
+    }
+
+    private void OnStarted(InputAction.CallbackContext context)
+    {
+        if (started == null || InputConsumptionTracker.IsConsumed(context))
+            return;
+
+        foreach (Delegate d in started.GetInvocationList())
+        {
+            Func<InputAction.CallbackContext, bool> singleCallback = (Func<InputAction.CallbackContext, bool>)d;
+            bool used = singleCallback.Invoke(context);
+            if (used)
+            {
+                InputConsumptionTracker.TryConsume(context);
+                return;
+            }
+        }
+    }
+}
+
 public class InputExt : MonoBehaviour
 {
     private static InputExt instance;
-    [NonSerialized] public static Dictionary<string, InputAction> actions = new Dictionary<string, InputAction>();
+    [NonSerialized] public static Dictionary<string, InputAction> actions = new();
+    [NonSerialized] public static Dictionary<string, InputActionConnector> actionOnce = new();
     [NonSerialized] public static bool ready = false;
 
     // Private
@@ -26,12 +57,14 @@ public class InputExt : MonoBehaviour
         instance = this;
 
         // Initialize action dictionary
-        actions = new Dictionary<string, InputAction>();
+        //actions = new();
+        //actionSingle = new();
         foreach (InputActionMap map in inputAsset.actionMaps)
         {
             foreach (InputAction action in map.actions)
             {
                 actions[action.name] = action;
+                actionOnce[action.name] = new(action);
             }
         }
 
